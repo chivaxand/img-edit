@@ -1,0 +1,12 @@
+{
+  "name": "img-edit",
+  "private": true,
+  "description": "Zero-dependency browser image editor",
+  "scripts": {
+    "gen": "node gen-code.js",
+    "check": "node gen-code.js && tsc --noEmit",
+    "build": "node gen-code.js && tsc --noEmit && esbuild src/main.ts --bundle --outfile=dist/bundle.js --minify && python3 merge.py",
+    "test": "node gen-code.js && node --no-warnings=ExperimentalWarning --import ./tools/ts-register.mjs src/tests/node-runner.ts",
+    "serve": "node --no-warnings=ExperimentalWarning tools/dev-server.mjs"
+  }
+}

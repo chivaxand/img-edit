@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=1024, user-scalable=yes">
+<style>
+:root {
+    --bg-color: #1e1e1e;
+    --panel-color: #252526;
+    --accent-color: #007acc;
+    --text-color: #cccccc;
+    --border-color: #3e3e42;
+    --hover-color: #2d2d30;
+    --font-family: 'Segoe UI', Tahoma, sans-serif;
+}
+body { margin: 0; padding: 0; background: var(--bg-color); color: var(--text-color); font-family: var(--font-family); font-size: 13px; overflow: auto; min-width: 1024px; min-height: 600px; height: 100vh; display: flex; flex-direction: column; }
+
+/* Layout */
+#app-header { height: 30px; background: var(--panel-color); border-bottom: 1px solid var(--border-color); display: flex; align-items: center; padding: 0 10px; gap: 10px; }
+#app-body { flex: 1; display: flex; overflow: hidden; position: relative; }
+#toolbar { width: 78px; background: var(--panel-color); border-right: 1px solid var(--border-color); display: grid; grid-template-columns: repeat(2, 34px); gap: 4px; padding: 6px 3px; align-content: start; flex-shrink: 0; }
+#workspace { flex: 1; background: #111; position: relative; overflow: auto; display: flex; }
+#sidebar { width: 260px; background: var(--panel-color); border-left: 1px solid var(--border-color); display: flex; flex-direction: column; flex-shrink: 0; overflow-y: auto; }
+
+/* UI Components Library */
+.panel-section { padding: 10px; border-bottom: 1px solid var(--border-color); }
+.panel-header { font-weight: bold; margin-bottom: 10px; color: #fff; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; display: flex; justify-content: space-between; align-items: center; }
+
+.ui-row { display: flex; gap: 8px; margin-bottom: 10px; align-items: center; width: 100%; box-sizing: border-box; }
+.ui-row > label { margin: 0; flex-shrink: 0; min-width: 60px; color: #aaa; font-size: 11px; display: flex; align-items: center; }
+.ui-row > .ui-input, .ui-row > .ui-select, .ui-row > div { flex: 1; min-width: 0; }
+
+.ui-input, .ui-select, .ui-textarea { background: #3c3c3c; border: 1px solid #3c3c3c; color: white; padding: 4px; border-radius: 2px; width: 100%; box-sizing: border-box; font-family: inherit; font-size: 12px; transition: border-color 0.2s; }
+.ui-input:focus, .ui-select:focus, .ui-textarea:focus { border-color: var(--accent-color); outline: none; }
+.ui-range { width: 100%; cursor: pointer; vertical-align: middle; margin: 0; }
+
+.ui-checkbox-label, .ui-radio-label { display: flex; align-items: center; cursor: pointer; margin: 4px 0; color: #aaa; font-size: 11px; user-select: none; }
+.ui-checkbox, .ui-radio { width: auto; margin: 0 6px 0 0; vertical-align: middle; }
+
+button.btn { background: var(--accent-color); color: white; border: 0; padding: 5px 10px; border-radius: 2px; cursor: pointer; font-size: 11px; transition: background-color 0.2s, opacity 0.2s; display: inline-flex; justify-content: center; align-items: center; }
+button.btn:hover { opacity: 0.9; }
+button.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+button.cancel-btn { background: #3e3e42; }
+button.cancel-btn:hover { background: #4e4e52; }
+button.btn-danger { background: #dd5555; }
+/* Icon-only buttons in panel headers (Layers): narrow, so the row fits the sidebar next to a scrollbar */
+button.btn.btn-mini { padding: 4px 5px; }
+button.btn-danger:hover { background: #ff6666; }
+
+/* Toolbar Icons */
+button.icon-btn { background: transparent; border: 1px solid transparent; color: var(--text-color); width: 34px; height: 34px; cursor: pointer; border-radius: 3px; font-size: 18px; display: flex; justify-content: center; align-items: center; }
+button.icon-btn:hover { background: var(--hover-color); }
+button.icon-btn.active { background: var(--accent-color); color: white; }
+
+/* Color Picker */
+.color-box { grid-column: span 2; justify-self: center; position: relative; width: 36px; height: 36px; margin-top: 15px; margin-bottom: 10px; }
+.c-swatch { width: 24px; height: 24px; border: 1px solid #fff; position: absolute; cursor: pointer; }
+.ui-color { opacity: 0; width: 100%; height: 100%; cursor: pointer; padding: 0; border: 0; margin: 0; display: block; }
+
+/* Layer List */
+#layer-list { flex: 1; overflow-y: auto; min-height: 100px; }
+.layer-item { display: flex; align-items: center; padding: 5px 10px; border-bottom: 1px solid var(--border-color); cursor: pointer; background: var(--panel-color); user-select: none; }
+.layer-item.active { background: #37373d; }
+.layer-thumb { width: 30px; height: 30px; background: #fff; margin-right: 10px; border: 1px solid #555; object-fit: contain; display: block; }
+.layer-vis { width: 20px; display: flex; justify-content: center; cursor: pointer; margin-right: 5px; }
+.ui-icon { display: block; pointer-events: none; }
+.layer-type-icon { margin-right: 5px; width: 12px; display: flex; justify-content: center; }
+
+/* Canvas */
+#canvas-container { margin: auto; flex-shrink: 0; align-self: flex-start; box-shadow: 0 0 20px rgba(0,0,0,0.5); background-image: linear-gradient(45deg, #2a2a2a 25%, transparent 25%), linear-gradient(-45deg, #2a2a2a 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #2a2a2a 75%), linear-gradient(-45deg, transparent 75%, #2a2a2a 75%); background-size: 20px 20px; background-position: 0 0, 0 10px, 10px -10px, -10px 0px; }
+canvas { display: block; cursor: crosshair; touch-action: none; }
+#ui-overlay { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; z-index: 5; }
+</style>
+</head>
+<body>
+
+<div id="app-header">
+    <div style="font-weight:bold; margin-right:10px;">ImgEdit</div>
+    <div id="header-controls" style="display:flex; gap:10px; margin-left: auto;"></div>
+    <div style="flex:1"></div>
+    <span id="status-bar" style="font-size:11px; color:#888;"></span>
+</div>
+
+<div id="app-body">
+    <div id="toolbar"></div>
+    <div id="workspace">
+        <div id="canvas-container"><canvas id="main-canvas"></canvas></div>
+    </div>
+    <canvas id="ui-overlay"></canvas>
+    <div id="sidebar">
+        <div class="panel-section" id="tool-settings"></div>
+        <div class="panel-section" id="layer-props"></div>
+        <div class="panel-section" id="canvas-props"></div>
+        <div class="panel-section" style="flex:1; display:flex; flex-direction:column; padding:0;">
+            <div class="panel-header" style="padding:10px;">
+                Layers
+                <div style="display:flex; gap:2px;">
+                    <button class="btn btn-mini" id="btn-merge-down" title="Merge Down"></button>
+                    <button class="btn btn-mini" id="btn-layer-up" title="Move Up"></button>
+                    <button class="btn btn-mini" id="btn-layer-down" title="Move Down"></button>
+                    <button class="btn btn-mini" id="btn-add-layer" title="New Layer" style="margin-left:4px;"></button>
+                    <button class="btn btn-mini" id="btn-dup-layer" title="Duplicate Layer"></button>
+                    <button class="btn btn-danger btn-mini" id="btn-del-layer" title="Delete Layer"></button>
+                </div>
+            </div>
+            <div id="layer-list"></div>
+        </div>
+        <div style="padding:10px; border-top:1px solid var(--border-color);">
+            <button class="btn" style="width:100%" id="btn-open">Open / Add Image</button>
+            <input type="file" id="file-upload" style="display:none">
+        </div>
+    </div>
+</div>
+
+<script src="dist/bundle.js"></script>
+</body>
+</html>
